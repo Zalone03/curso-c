@@ -1,69 +1,99 @@
+<div align="center">
+
 # C do zero
 
-Fiz este curso porque queria aprender a linguagem C sob medida: do jeito que eu entendo, no meu ritmo, sem enrolação.
+**Um curso de C feito sob medida para quem nunca programou.**
 
-Eu não sabia programar. Então cada lição parte do zero, explica o código linha por linha e me obriga a provar que entendi antes de seguir.
+### [Abrir o curso ›](https://zalone03.github.io/curso-c/)
 
-## Como funciona
+<a href="https://zalone03.github.io/curso-c/"><img src="imagens/inicio.png" alt="Tela inicial do curso C do zero" width="820"></a>
 
-- **Lições em telas curtas.** Uma ideia por tela, com código de exemplo.
-- **Código explicado linha por linha.** Clique numa linha marcada e veja o que ela faz.
-- **Prever antes de ver.** A saída do programa fica escondida até você pensar no que vai aparecer.
-- **Perguntas no meio da lição.** Elas servem para conferir se você entendeu antes de seguir.
-- **Prática corrigida na hora.** Múltipla escolha, qual é a saída, complete o código, ache o erro e escreva o programa.
-- **Revisão espaçada.** Os cards de cada lição voltam em 1, 2, 4, 8 e 16 dias.
-- **Simulado.** Perguntas sorteadas de várias lições, para ver o que ainda falta.
+</div>
 
-## As lições
+<br>
 
-| | |
+Eu queria aprender C de verdade, entendendo cada linha, e não achei nada no meu ritmo. Então fiz o meu.
+
+São 24 lições curtas. Cada tela traz uma ideia, o código é explicado linha por linha e nada avança sem você provar que entendeu.
+
+<br>
+
+## Cada linha explicada
+
+Clique numa linha marcada e veja o que ela faz. Ou use **Explicar linha a linha** para ir uma por vez.
+
+<img src="imagens/licao.png" alt="Lição com a explicação de uma linha aberta" width="820">
+
+<br>
+
+## Pense antes, depois rode
+
+A saída fica escondida até você imaginar o que vai aparecer. Depois, o botão **Rodar** compila com o gcc de verdade.
+
+<img src="imagens/rodar.png" alt="Código rodado com a saída real do programa" width="620">
+
+<br>
+
+## Prove que entendeu
+
+Cada lição termina em prática: escolher a resposta certa, prever a saída, completar o código, achar o erro e escrever o programa. Os programas são corrigidos pelo gcc.
+
+<table>
+<tr>
+<td width="50%"><img src="imagens/pergunta.png" alt="Pergunta respondida com explicação"></td>
+<td width="50%"><img src="imagens/corrigido.png" alt="Programa corrigido automaticamente"></td>
+</tr>
+</table>
+
+<br>
+
+## Revise no dia certo
+
+Ao concluir uma lição, os cards dela entram na revisão e voltam em 1, 2, 4, 8 e 16 dias. Acertou, ele demora mais a voltar. Errou, volta amanhã.
+
+<img src="imagens/revisao.png" alt="Revisão com cards" width="820">
+
+<br>
+
+## Funciona no celular
+
+<img src="imagens/celular.png" alt="Lição aberta no celular" width="300">
+
+<br>
+
+## O que tem no curso
+
+| Parte | Lições |
 |---|---|
-| 00 | Como estudar com esta plataforma |
-| 01 | O que é programar, e por que C |
-| 02 | Seu primeiro programa |
-| 03 | Variáveis e tipos |
-| 04 | Entrada e saída: printf e scanf |
-| 05 | Operadores e expressões |
-| 06 | Decisões: if, else e switch |
-| 07 | Repetição: while, for e do-while |
-| 08 | Funções |
-| 09 | Arrays: vetores e matrizes |
-| 10 | Strings: texto em C |
-| 11 | Ponteiros I: endereços e o operador * |
-| 12 | Ponteiros II: arrays, strings e const |
-| 13 | Memória dinâmica: malloc e free |
-| 14 | Structs, typedef, enum e union |
-| 15 | Arquivos |
-| 16 | Pré-processador e compilação em etapas |
-| 17 | Bits, bytes e números por dentro |
-| 18 | Recursos avançados da linguagem |
-| 19 | Comportamento indefinido e armadilhas |
-| 20 | Estruturas de dados em C |
-| 21 | Depuração e erros |
-| 22 | A biblioteca padrão |
-| 23 | Projeto final: Gerenciador de notas |
+| **Fundamentos** | 00 Como estudar · 01 O que é programar · 02 Primeiro programa · 03 Variáveis e tipos · 04 printf e scanf · 05 Operadores · 06 if, else e switch · 07 while, for e do-while |
+| **Organizando o código** | 08 Funções · 09 Arrays · 10 Strings |
+| **Memória e ponteiros** | 11 Ponteiros I · 12 Ponteiros II · 13 malloc e free · 14 Structs, enum e union |
+| **O mundo real** | 15 Arquivos · 16 Pré-processador e compilação · 17 Bits e bytes · 18 Recursos avançados |
+| **Domínio** | 19 Comportamento indefinido · 20 Estruturas de dados · 21 Depuração · 22 Biblioteca padrão · 23 Projeto final |
 
-Também tem uma Referência rápida e um glossário.
+Tem também **Simulado**, **Laboratório**, **Referência rápida** e **Glossário**.
+
+<br>
 
 ## Duas formas de usar
 
-**On-line (GitHub Pages):** dá para ler, responder e revisar. Não compila código.
+| | On-line | No seu computador |
+|---|---|---|
+| Ler as lições | ✓ | ✓ |
+| Responder e revisar | ✓ | ✓ |
+| Rodar código e laboratório | | ✓ |
+| Correção dos programas pelo gcc | | ✓ |
 
-**No seu computador:** com Node.js e gcc instalados, dê dois cliques em `iniciar.cmd`. Assim funciona tudo: rodar exemplos, laboratório e correção automática dos programas pelo gcc. O progresso fica salvo em `progresso.json`.
+**On-line:** é só abrir **[zalone03.github.io/curso-c](https://zalone03.github.io/curso-c/)**.
 
-## Todo exemplo foi testado
+**No computador (Windows):** instale [Node.js](https://nodejs.org) e o gcc ([WinLibs](https://winlibs.com)), baixe este repositório e dê dois cliques em `iniciar.cmd`.
 
-`ferramentas/validar.js` compila com gcc e roda todos os 274 programas do curso, conferindo cada saída mostrada nas lições. Ele também barra texto longo demais.
+<br>
+
+## Todo exemplo é testado
+
+`ferramentas/validar.js` compila e roda os 274 programas do curso e confere cada saída mostrada nas lições.
 
 ```
 node ferramentas/validar.js
-```
-
-## Pastas
-
-```
-app/              a plataforma (telas, estilo e lições em app/conteudo)
-ferramentas/      validador do conteúdo
-servidor.js       servidor local que compila com gcc
-iniciar.cmd       abre o curso no Windows
 ```
