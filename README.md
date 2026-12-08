@@ -77,23 +77,24 @@ Tem também **Simulado**, **Laboratório**, **Referência rápida** e **Glossár
 
 ## Duas formas de usar
 
+Tudo funciona nas duas: ler, responder, revisar, rodar código, laboratório e correção dos programas pelo gcc.
+
 | | On-line | No seu computador |
 |---|---|---|
-| Ler as lições | ✓ | ✓ |
-| Responder e revisar | ✓ | ✓ |
-| Rodar código e laboratório | | ✓ |
-| Correção dos programas pelo gcc | | ✓ |
+| Como abrir | **[zalone03.github.io/curso-c](https://zalone03.github.io/curso-c/)** | dois cliques em `iniciar.cmd` |
+| Compilador | gcc 16.2 no [Compiler Explorer](https://godbolt.org) (Linux) | gcc do seu PC (Windows) |
+| Precisa de | internet | [Node.js](https://nodejs.org) e gcc ([WinLibs](https://winlibs.com)) |
+| Progresso fica | no navegador | no arquivo `progresso.json` |
 
-**On-line:** é só abrir **[zalone03.github.io/curso-c](https://zalone03.github.io/curso-c/)**.
-
-**No computador (Windows):** instale [Node.js](https://nodejs.org) e o gcc ([WinLibs](https://winlibs.com)), baixe este repositório e dê dois cliques em `iniciar.cmd`.
+On-line, o código vai para o godbolt.org, que compila e roda. Uma diferença do Linux: lá `long` tem 8 bytes, no Windows tem 4.
 
 <br>
 
 ## Todo exemplo é testado
 
-`ferramentas/validar.js` compila e roda os 274 programas do curso e confere cada saída mostrada nas lições.
+`ferramentas/validar.js` compila e roda os 274 programas do curso e confere cada saída mostrada nas lições. `ferramentas/validar-online.js` confere as soluções dos exercícios no mesmo compilador que o site usa.
 
 ```
 node ferramentas/validar.js
+node ferramentas/validar-online.js
 ```

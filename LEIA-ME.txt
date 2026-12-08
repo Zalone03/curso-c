@@ -6,7 +6,10 @@ COMO ABRIR
   O navegador abre no curso. Deixe a janela preta aberta enquanto estuda:
   é ela que compila e roda o seu código com o gcc. Para sair, feche a janela.
 
-  Abrindo app\index.html direto, dá para ler e responder, mas não compilar.
+  Sem o iniciar.cmd (no site ou abrindo app\index.html direto), o código é
+  compilado on-line no godbolt.org. Precisa de internet.
+
+  Site: https://zalone03.github.io/curso-c/
 
 O QUE TEM AQUI
   iniciar.cmd             abre o curso
@@ -15,6 +18,7 @@ O QUE TEM AQUI
   app\                    a plataforma (telas, estilo e lições em app\conteudo)
   ferramentas\validar.js  compila e roda todo exemplo das lições e confere a saída
                           (uso: node ferramentas\validar.js)
+  ferramentas\validar-online.js  confere as soluções no compilador do site
 
 REQUISITOS (já instalados neste PC)
   Node.js e gcc (WinLibs MinGW-w64).

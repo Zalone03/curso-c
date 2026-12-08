@@ -184,7 +184,7 @@ const Estado = {
     let local = null;
     try { local = JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch (_) {}
     let remoto = null;
-    if (API.ok) { try { const r = await fetch('/api/progresso'); if (r.ok) remoto = await r.json(); } catch (_) {} }
+    if (API.modo === 'local') { try { const r = await fetch('/api/progresso'); if (r.ok) remoto = await r.json(); } catch (_) {} }
     const escolhido = [local, remoto].filter((x) => x && x.modulos).sort((a, b) => (b.atualizado || 0) - (a.atualizado || 0))[0];
     this.d = Object.assign(this.vazio(), escolhido || {});
   },
@@ -193,40 +193,89 @@ const Estado = {
     this.d.atualizado = Date.now();
     try { localStorage.setItem(CHAVE, JSON.stringify(this.d)); } catch (_) {}
     clearTimeout(this._t);
-    if (API.ok) this._t = setTimeout(() => {
+    if (API.modo === 'local') this._t = setTimeout(() => {
       fetch('/api/progresso', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(this.d) }).catch(() => {});
     }, 600);
   },
 };
 
 /* ------------------------------------------------------------------ */
-/* Comunicação com o compilador (servidor.js)                          */
+/* Comunicação com o compilador                                        */
+/*  local:  servidor.js + gcc do PC (aberto pelo iniciar.cmd)           */
+/*  online: Compiler Explorer (godbolt.org), usado no GitHub Pages      */
 /* ------------------------------------------------------------------ */
+const FLAGS_C = '-std=c17 -Wall -Wextra -O0 -g';
+const GODBOLT = 'https://godbolt.org/api/compiler/cg162/compile';
+// stdout sem buffer: o que foi impresso antes de uma quebra aparece
+const SEM_BUFFER = '\n#include <stdio.h>\n__attribute__((constructor)) static void zz_sem_buffer(void) { setvbuf(stdout, NULL, _IONBF, 0); }\n';
+const SINAIS = {
+  SIGSEGV: 'Falha de segmentação: o programa tentou acessar memória que não é dele (ponteiro inválido, NULL ou índice fora do array).',
+  SIGFPE: 'Divisão inteira por zero.',
+  SIGABRT: 'O programa foi abortado: um assert falhou, abort() foi chamado ou a memória foi corrompida (escrita fora de um array ou free inválido).',
+  SIGILL: 'Instrução ilegal.',
+  SIGBUS: 'Acesso inválido à memória.',
+};
+
 const API = {
-  ok: false, info: null,
+  ok: false, info: null, modo: '',
   async verificar() {
-    if (!LOCAL) { this.ok = false; return false; }
-    try {
-      const r = await fetch('/api/status', { cache: 'no-store' });
-      this.info = await r.json(); this.ok = !!this.info.ok;
-    } catch (_) { this.ok = false; }
-    return this.ok;
+    const local = location.protocol !== 'file:' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+    if (local) {
+      try {
+        const r = await fetch('/api/status', { cache: 'no-store' });
+        this.info = await r.json();
+        if (this.info.ok) { this.ok = true; this.modo = 'local'; return true; }
+      } catch (_) {}
+    }
+    this.ok = true; this.modo = 'online';
+    this.info = { gcc: 'gcc 16.2 no Compiler Explorer (godbolt.org), Linux', flags: FLAGS_C };
+    return true;
   },
   async executar(codigo, entradas, args) {
-    const r = await fetch('/api/executar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ codigo, entradas: entradas && entradas.length ? entradas : [''], args: args || [] }) });
-    if (!r.ok) throw new Error('Servidor respondeu ' + r.status);
+    entradas = entradas && entradas.length ? entradas : [''];
+    if (this.modo === 'online') return this.executarOnline(codigo, entradas, args || []);
+    let r;
+    try { r = await fetch('/api/executar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ codigo, entradas, args: args || [] }) }); }
+    catch (_) { throw new Error('sem resposta do servidor local. A janela do iniciar.cmd ainda está aberta?'); }
+    if (!r.ok) throw new Error('o servidor respondeu ' + r.status);
     return r.json();
+  },
+  async executarOnline(codigo, entradas, args) {
+    const resultados = [];
+    let mensagens = '';
+    for (const entrada of entradas) {
+      let r;
+      try {
+        r = await fetch(GODBOLT, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ source: codigo + SEM_BUFFER, lang: 'c', allowStoreCodeDebug: false, options: { userArguments: FLAGS_C + ' -fdiagnostics-color=never -lm', executeParameters: { args, stdin: entrada }, compilerOptions: { executorRequest: true }, filters: { execute: true }, tools: [], libraries: [] } }),
+        });
+      } catch (_) { throw new Error('sem conexão com o compilador on-line (godbolt.org). Confira a internet'); }
+      if (r.status === 429) throw new Error('o compilador on-line pediu uma pausa. Espere alguns segundos e tente de novo');
+      if (!r.ok) throw new Error('o compilador on-line respondeu ' + r.status);
+      const j = await r.json();
+      const texto = (a) => (a || []).map((x) => x.text).join('\n');
+      const b = j.buildResult || {};
+      mensagens = texto(b.stderr).replace(/<source>/g, 'programa.c').replace(/^\S*\/bin\/ld: /gm, 'ld: ').replace(/^\S*\/(tmp|app)\/\S+?: /gm, '');
+      if (b.code !== 0) return { compilou: false, mensagens, resultados: [] };
+      const err = (j.stderr || []).map((x) => x.text);
+      const sinal = err.map((t) => /signal:? (SIG[A-Z]+)/.exec(t)).find(Boolean);
+      let falha = '';
+      if (j.timedOut) falha = 'Tempo esgotado: o programa rodou por mais de 20 segundos (laço infinito ou esperando entrada?).';
+      else if (sinal) falha = SINAIS[sinal[1]] || 'O programa foi encerrado pelo sinal ' + sinal[1] + '.';
+      const erros = err.filter((t) => t && !/^Program terminated with signal|^Killed - execution timed out/.test(t)).map((t) => t.replace(/^output\.s: \/app\/example\.c/, 'programa.c')).join('\n');
+      resultados.push({ saida: texto(j.stdout), erros, codigo: falha ? null : j.code, falha, cortado: false });
+    }
+    return { compilou: true, mensagens, resultados };
   },
 };
 
-const LOCAL = location.protocol !== 'file:' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
-const MSG_SEM_SERVIDOR = location.protocol === 'file:' || LOCAL
-  ? 'Para rodar código, abra o curso pelo **iniciar.cmd**. Aberto direto do arquivo, dá para ler e responder, mas não compilar.'
-  : 'Na versão on-line dá para ler, responder e revisar, mas não compilar. Para rodar código, baixe o curso e abra pelo **iniciar.cmd**.';
+const falhaRede = (e) => 'Não deu para rodar: ' + e.message + '.';
+const MSG_SEM_SERVIDOR = 'Não foi possível ligar o compilador. Abra o curso pelo **iniciar.cmd** ou pelo site.';
 
 /* Tradução das mensagens mais comuns do gcc */
 const DICAS_GCC = [
-  [/expected ['‘"]?;['’"]?/, 'Faltou um `;`. Olhe o fim da linha apontada e também o da linha de cima.'],
+  [/expected ['‘"]?;['’"]?|expected ['‘"]?,['’"]? or ['‘"]?;/,'Faltou um `;`. Olhe o fim da linha apontada e também o da linha de cima.'],
   [/undeclared|was not declared/, 'Nome desconhecido: variável não declarada, erro de digitação (maiúscula conta) ou faltou um `#include`.'],
   [/implicit declaration of function/, 'Função desconhecida: faltou o `#include` certo (ex.: `<string.h>` para `strlen`), o nome está errado ou falta o protótipo.'],
   [/format ['‘"]?%[^ ]*['’"]? expects/, 'O `%` não combina com o tipo: `%d` para int, `%f` para double, `%s` para string, `%c` para char.'],
@@ -403,7 +452,7 @@ function botaoRodar(obterCodigo, obterEntrada, destino, rotuloBt = 'Rodar') {
     if (!API.ok) { destino.append(el('div', { class: 'alerta', html: inline(MSG_SEM_SERVIDOR) })); return; }
     bt.disabled = true; bt.textContent = 'Compilando…';
     try { destino.append(painelExecucao(await API.executar(obterCodigo(), [obterEntrada()]))); }
-    catch (e) { destino.append(el('div', { class: 'falha' }, 'Sem resposta do servidor: ' + e.message + '. A janela do iniciar.cmd ainda está aberta?')); }
+    catch (e) { destino.append(el('div', { class: 'falha' }, falhaRede(e))); }
     bt.disabled = false; bt.textContent = rotuloBt;
   });
   return bt;
@@ -714,7 +763,7 @@ function exPrograma(ex, id, registrar) {
     if (!API.ok) { res.append(el('div', { class: 'alerta', html: inline(MSG_SEM_SERVIDOR) })); return; }
     rodar.disabled = true;
     try { res.append(painelExecucao(await API.executar(ed.valor, [entrada.value]), { irLinha })); }
-    catch (e) { res.append(el('div', { class: 'falha' }, 'Sem resposta do servidor: ' + e.message)); }
+    catch (e) { res.append(el('div', { class: 'falha' }, falhaRede(e))); }
     rodar.disabled = false;
   });
   ed.el.addEventListener('rodar', () => rodar.click());
@@ -745,11 +794,11 @@ function exPrograma(ex, id, registrar) {
         const tudo = acertos === testes.length;
         res.append(
           el('div', { class: 'fb vis ' + (tudo ? 'ok' : 'er'), html: tudo ? `<strong>${testes.length === 1 ? 'Passou no teste.' : 'Passou nos ' + testes.length + ' testes.'}</strong> Compare com a solução: às vezes há um jeito mais curto.` : `<strong>Passou em ${acertos} de ${testes.length}.</strong> Compare "Esperado" com "Seu programa". Espaços, quebras de linha e textos extras contam.` }),
-          r.mensagens && r.mensagens.trim() ? painelMensagens(r.mensagens, irLinha) : null,
+          r.mensagens && r.mensagens.trim() ? painelMensagens(r.mensagens, irLinha) : '',
           el('div', { class: 'rolagem' }, el('table', { class: 'testes' }, el('thead', {}, el('tr', {}, el('th', {}, ''), el('th', {}, 'Entrada'), el('th', {}, 'Esperado'), el('th', {}, 'Seu programa'))), tb)));
         registrar(tudo);
       }
-    } catch (e) { res.append(el('div', { class: 'falha' }, 'Sem resposta do servidor: ' + e.message)); }
+    } catch (e) { res.append(el('div', { class: 'falha' }, falhaRede(e))); }
     corrigir.disabled = false; corrigir.textContent = 'Corrigir';
   });
 
@@ -771,7 +820,7 @@ function exPrograma(ex, id, registrar) {
   btSol.addEventListener('click', () => {
     if (!solBox.childElementCount) {
       if (!Estado.d.ex[id] && cliques === 0) { cliques++; btSol.textContent = 'Tente antes. Clique de novo para ver.'; return; }
-      solBox.append(el('div', { class: 'io-r' }, 'Solução comentada (clique nas linhas)'), caixaCodigo(ex.solucao), ex.exp ? el('div', { class: 'fb vis', html: inline(ex.exp) }) : null);
+      solBox.append(el('div', { class: 'io-r' }, 'Solução comentada (clique nas linhas)'), caixaCodigo(ex.solucao), ex.exp ? el('div', { class: 'fb vis', html: inline(ex.exp) }) : '');
       btSol.textContent = 'Esconder solução';
     } else { solBox.innerHTML = ''; btSol.textContent = 'Ver solução'; }
   });
@@ -839,7 +888,7 @@ function montarTopo() {
       ref ? el('a', { href: '#/' + ref.id, 'data-r': ref.id }, 'Consulta') : null,
       el('a', { href: '#/glossario', 'data-r': 'glossario' }, 'Glossário')),
     el('div', { class: 'topo-dir' }, busca,
-      el('span', { class: 'srv ' + (API.ok ? 'on' : 'off'), title: API.ok && API.info ? API.info.gcc : 'Sem compilador: só leitura e respostas' }, API.ok ? 'gcc' : 'sem gcc')));
+      el('span', { class: 'srv ' + (API.ok ? 'on' : 'off'), title: API.info ? API.info.gcc : '' }, API.modo === 'online' ? 'gcc on-line' : API.ok ? 'gcc' : 'sem gcc')));
   if (focada) { busca.focus(); busca.setSelectionRange(busca.value.length, busca.value.length); }
   marcarAtivo();
 }
@@ -1141,13 +1190,13 @@ function viewLab() {
     if (!API.ok) { res.append(el('div', { class: 'alerta', html: inline(MSG_SEM_SERVIDOR) })); return; }
     rodar.disabled = true; rodar.textContent = 'Compilando…';
     try { res.append(painelExecucao(await API.executar(ed.valor, [entrada.value], separarArgs(argsCampo.value)), { irLinha: (n) => ed.irParaLinha(n) })); }
-    catch (e) { res.append(el('div', { class: 'falha' }, 'Sem resposta do servidor: ' + e.message)); }
+    catch (e) { res.append(el('div', { class: 'falha' }, falhaRede(e))); }
     rodar.disabled = false; rodar.textContent = 'Compilar e rodar';
   });
   ed.el.addEventListener('rodar', () => rodar.click());
   tela('lab', el('div', { class: 'largura' },
     cabecalho('Laboratório', 'Escreva qualquer programa e rode. Quebrar o código de propósito e ler o erro ensina muito.'),
-    API.ok && API.info ? el('p', { class: 'sutil mono' }, `gcc ${API.info.flags} programa.c -lm`) : el('div', { class: 'alerta', html: inline(MSG_SEM_SERVIDOR) }),
+    API.ok && API.info ? el('p', { class: 'sutil mono' }, `gcc ${API.info.flags} programa.c -lm` + (API.modo === 'online' ? '   (no godbolt.org)' : '')) : el('div', { class: 'alerta', html: inline(MSG_SEM_SERVIDOR) }),
     ed.el,
     el('label', { class: 'io-r topo' }, 'Teclado (stdin)'), entrada,
     el('details', { class: 'entrada-det' }, el('summary', {}, 'Argumentos (argc e argv, lição 18)'), argsCampo),
