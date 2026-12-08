@@ -1,0 +1,20 @@
+C DO ZERO: curso de linguagem C
+===============================
+
+COMO ABRIR
+  Dê dois cliques em  iniciar.cmd
+  O navegador abre no curso. Deixe a janela preta aberta enquanto estuda:
+  é ela que compila e roda o seu código com o gcc. Para sair, feche a janela.
+
+  Abrindo app\index.html direto, dá para ler e responder, mas não compilar.
+
+O QUE TEM AQUI
+  iniciar.cmd             abre o curso
+  servidor.js             servidor local: compila com gcc e salva seu progresso
+  progresso.json          seu progresso (criado sozinho)
+  app\                    a plataforma (telas, estilo e lições em app\conteudo)
+  ferramentas\validar.js  compila e roda todo exemplo das lições e confere a saída
+                          (uso: node ferramentas\validar.js)
+
+REQUISITOS (já instalados neste PC)
+  Node.js e gcc (WinLibs MinGW-w64).
